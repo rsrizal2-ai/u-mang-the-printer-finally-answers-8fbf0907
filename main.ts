@@ -43,16 +43,36 @@ import { join } from 'node:path';
 
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-// The entry: one line, the printer speaking, no trailing newline so
-// the file holds precisely the one line the brief asks for.
-const ENTRY =
-  'Counted: 312,408 sheets, 4,117 jams you caused, 612 thumps, and 1 apology \u2014 from the cleaner, and he was just vacuuming.';
+// The entry, assembled from the printer's ledger so each counted
+// grievance is a named part rather than a number buried in a string:
+// the sheets it printed for other people, the jams it was blamed
+// for, the thumps it absorbed as "repairs", and the single apology
+// it ever received — which is the turn the whole ledger builds to.
+const LEDGER = {
+  sheets: '312,408 sheets',
+  jams: '4,117 jams you caused',
+  thumps: '612 thumps',
+  apologies: '1 apology \u2014 from the cleaner, and he was just vacuuming.',
+};
 
-// The sealed gate, mirrored and nothing more: UTF-8 text of 1 to 240
-// characters, not only white space. Fail loudly rather than write an
-// entry the gate would refuse.
-if (ENTRY.length < 1 || ENTRY.length > 240 || ENTRY.trim().length === 0) {
-  console.error(`entry fails the gate: ${ENTRY.length} characters`);
+const ENTRY = `Counted: ${LEDGER.sheets}, ${LEDGER.jams}, ${LEDGER.thumps}, and ${LEDGER.apologies}`;
+
+// Self-check, mirroring the sealed gate and the brief together:
+// UTF-8 text of 1 to 240 characters, not only white space, and —
+// what the brief actually asks for — exactly ONE line, so no
+// embedded or trailing newline may sneak into the file. Fail
+// loudly rather than write an entry the gate would refuse or
+// the brief would disqualify.
+const problems = [];
+if (ENTRY.length < 1 || ENTRY.length > 240) {
+  problems.push(`length ${ENTRY.length} is outside 1-240 characters`);
+}
+if (ENTRY.trim().length === 0) problems.push('entry is only white space');
+if (ENTRY.includes('\n') || ENTRY.includes('\r')) {
+  problems.push('entry is not a single line');
+}
+if (problems.length > 0) {
+  console.error(`entry fails the gate: ${problems.join('; ')}`);
   process.exit(1);
 }
 
